@@ -29,6 +29,7 @@ void sensor_task(void *pvParameters)
     float t_avg = 0.0f, h_avg = 0.0f;
     if (getAverage(&t_avg, &h_avg)) {
       sample_no++;
+      humLevel(h_avg); // cập nhật mức độ ẩm & chỉ in Serial khi đổi mức
       Serial.printf("[#%02d] Raw: T=%.2f C, H=%.2f %% | Avg(10): T=%.2f C, H=%.2f %%\n",
                     sample_no, t_raw, h_raw, t_avg, h_avg);
     }

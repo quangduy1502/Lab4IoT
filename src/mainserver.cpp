@@ -116,10 +116,10 @@ getAverage(&temperature, &humidity);
         🌡️ Nhiệt độ (TB của 10): <span id="temp">)rawliteral" +
          String(temperature, 2) + R"rawliteral(</span> &deg;C <span id="temp_label"></span>
       </div>
-<div class="sensor">
-  💧 Độ ẩm (TB của 10): <span id="hum">)rawliteral" +
-   String(humidity, 2) + R"rawliteral(</span> %
-</div>
+      <div class="sensor">
+        💧 Độ ẩm (TB của 10): <span id="hum">)rawliteral" +
+         String(humidity, 2) + R"rawliteral(</span> % <span id="hum_label"></span>
+      </div>
 
       <div>
         <button onclick='toggleLED(1)'>💡 LED1: <span id="l1">)rawliteral" +
@@ -164,6 +164,24 @@ getAverage(&temperature, &humidity);
         labelEl.style.color = st.color;
       }
 
+      const H_STYLE = {
+        ok:     { color: '#00FFCC', icon: '',   label: 'Bình thường' },
+        dry:    { color: '#FFE066', icon: '',   label: 'Chú ý (Khô)' },
+        humid:  { color: '#FF9F43', icon: '⚠ ', label: 'Cảnh báo (Ẩm)' },
+        danger: { color: '#FF4D4D', icon: '⚠ ', label: 'Nguy hiểm' }
+      };
+
+      function updateHumUI(h, level) {
+        const st = H_STYLE[level] || H_STYLE.ok;
+        const humEl = document.getElementById('hum');
+        humEl.innerText = st.icon + Number(h).toFixed(2);
+        humEl.style.color = st.color;
+
+        const labelEl = document.getElementById('hum_label');
+        labelEl.innerText = '(' + st.label + ')';
+        labelEl.style.color = st.color;
+      }
+
       updateTempUI(parseFloat(document.getElementById('temp').innerText));
 
       setInterval(()=>{
@@ -171,7 +189,7 @@ getAverage(&temperature, &humidity);
           .then(res=>res.json())
           .then(d=>{
             updateTempUI(d.temp);
-            document.getElementById('hum').innerText=Number(d.hum).toFixed(2);
+            updateHumUI(d.hum, d.hum_level);
           });
       },3000);
     </script>
@@ -331,7 +349,10 @@ void handleSensors()
 {
   float t = 0.0f, h = 0.0f;
   getAverage(&t, &h);
-  String json = "{\"temp\":" + String(t, 2) + ",\"hum\":" + String(h, 2) + "}";
+  const char *h_lvl = humLevel(h);
+  String json = "{\"temp\":" + String(t, 2) +
+                ",\"hum\":" + String(h, 2) +
+                ",\"hum_level\":\"" + String(h_lvl) + "\"}";
   server.send(200, "application/json", json);
 }
 
