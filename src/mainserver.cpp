@@ -113,9 +113,9 @@ getAverage(&temperature, &humidity);
     <div class="container">
       <h1>📊 ESP32 Dashboard</h1>
       <div class="sensor">
-  🌡️ Nhiệt độ (TB của 10): <span id="temp">)rawliteral" +
-   String(temperature, 2) + R"rawliteral(</span> &deg;C
-</div>
+        🌡️ Nhiệt độ (TB của 10): <span id="temp">)rawliteral" +
+         String(temperature, 2) + R"rawliteral(</span> &deg;C <span id="temp_label"></span>
+      </div>
 <div class="sensor">
   💧 Độ ẩm (TB của 10): <span id="hum">)rawliteral" +
    String(humidity, 2) + R"rawliteral(</span> %
@@ -141,12 +141,37 @@ getAverage(&temperature, &humidity);
           });
       }
 
+      const T_LIMIT = { caution: 30, warning: 35, danger: 40 };
+      const T_STYLE = {
+        normal:  { color: '#00FFCC', icon: '',   label: 'Bình thường' },
+        caution: { color: '#FFE066', icon: '',   label: 'Chú ý' },
+        warning: { color: '#FF9F43', icon: '⚠ ', label: 'Cảnh báo' },
+        danger:  { color: '#FF4D4D', icon: '⚠ ', label: 'Nguy hiểm' }
+      };
+
+      function updateTempUI(t) {
+        let st = T_STYLE.normal;
+        if (t >= T_LIMIT.danger)       st = T_STYLE.danger;
+        else if (t >= T_LIMIT.warning) st = T_STYLE.warning;
+        else if (t >= T_LIMIT.caution) st = T_STYLE.caution;
+
+        const tempEl = document.getElementById('temp');
+        tempEl.innerText = st.icon + Number(t).toFixed(2);
+        tempEl.style.color = st.color;
+
+        const labelEl = document.getElementById('temp_label');
+        labelEl.innerText = '(' + st.label + ')';
+        labelEl.style.color = st.color;
+      }
+
+      updateTempUI(parseFloat(document.getElementById('temp').innerText));
+
       setInterval(()=>{
         fetch('/sensors')
           .then(res=>res.json())
           .then(d=>{
-            document.getElementById('temp').innerText=d.temp;
-            document.getElementById('hum').innerText=d.hum;
+            updateTempUI(d.temp);
+            document.getElementById('hum').innerText=Number(d.hum).toFixed(2);
           });
       },3000);
     </script>
